@@ -1,0 +1,656 @@
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    user-select: none;
+}
+
+body {
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+    position: relative;
+    overflow-x: hidden;
+    transition: background 2s ease;
+}
+
+#particlesCanvas {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    z-index: 0;
+    pointer-events: none;
+    transition: background 2s ease;
+}
+
+/* ---------- КНОПКА НАСТРОЕК ---------- */
+.settings-btn {
+    position: fixed;
+    top: 20px;
+    left: 20px;
+    width: 44px;
+    height: 44px;
+    background: rgba(255, 255, 255, 0.8);
+    border: 1px solid;
+    border-radius: 50%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 5px;
+    cursor: pointer;
+    z-index: 50;
+    transition: background 0.2s, border-color 2s ease;
+    padding: 0;
+    outline: none;
+}
+
+.settings-btn:hover {
+    background: rgba(240, 245, 235, 0.95);
+}
+
+.settings-btn span {
+    display: block;
+    width: 20px;
+    height: 2px;
+    border-radius: 2px;
+    transition: background 2s ease;
+}
+
+/* ---------- ДОСКА ---------- */
+.game-board {
+    position: relative;
+    z-index: 10;
+    background: #ffffff;
+    border: 1px solid;
+    box-shadow: 0 16px 32px rgba(0,0,0,0.05);
+    padding: 2rem 2.5rem;
+    width: 95%;
+    max-width: 700px;
+    text-align: center;
+    transition: background 2s ease, border-color 2s ease, box-shadow 2s ease;
+}
+
+.floating-target {
+    font-size: 4rem;
+    font-weight: 600;
+    display: inline-block;
+    margin-bottom: 0.6rem;
+    animation: floatSoft 3s ease-in-out infinite;
+    text-shadow: 0 2px 6px rgba(0,0,0,0.02);
+    transition: color 2s ease, text-shadow 2s ease;
+}
+
+@keyframes floatSoft {
+    0% { transform: translateY(0px); }
+    50% { transform: translateY(-8px); }
+    100% { transform: translateY(0px); }
+}
+
+.level-text {
+    font-size: 0.85rem;
+    font-weight: 400;
+    margin-top: -0.2rem;
+    margin-bottom: 1.8rem;
+    border-bottom: 1px dashed;
+    display: inline-block;
+    padding-bottom: 4px;
+    transition: color 2s ease, border-color 2s ease;
+}
+
+.grid-table {
+    display: grid;
+    gap: 16px;
+    background: transparent;
+    padding: 0.2rem;
+    margin-bottom: 2rem;
+    transition: gap 0.4s;
+    position: relative;
+}
+
+/* Ячейки */
+.cell {
+    background: #fefef7;
+    border-radius: 20px;
+    padding: 0.8rem 0.4rem;
+    text-align: center;
+    border: 1px solid #ddebe0;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.02);
+    transition: border-color 2s ease, box-shadow 2s ease, background 2s ease;
+    position: relative;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+/* Особые раскраски */
+.cell.binary    { background: #ffffff; box-shadow: 0 0 12px rgba(255,255,255,0.9); border-color: #ffffff; }
+.cell.greater   { background: #eaffea; box-shadow: 0 0 14px rgba(100,200,100,0.7); border-color: #81c784; }
+.cell.less      { background: #ffeaea; box-shadow: 0 0 14px rgba(220,80,80,0.7);   border-color: #e57373; }
+.cell.fraction  { background: #fff3e0; box-shadow: 0 0 14px rgba(255,167,38,0.7);  border-color: #ffb74d; }
+.cell.negative  { background: #f3e5f5; box-shadow: 0 0 14px rgba(156,39,176,0.7);  border-color: #ce93d8; }
+.cell.even      { background: #fffde7; box-shadow: 0 0 14px rgba(253,216,53,0.7);  border-color: #fdd835; }
+.cell.odd       { background: #f5f0ff; box-shadow: 0 0 14px rgba(179,157,219,0.7); border-color: #b39ddb; }
+.cell.prime     { background: #ffffff; box-shadow: 0 0 14px rgba(0,0,0,0.5);        border-color: #333333; }
+.cell.multiply  { background: #fce4ec; box-shadow: 0 0 14px rgba(244,143,177,0.7); border-color: #f48fb1; }
+.cell.power     { background: #fce4ec; box-shadow: 0 0 14px rgba(244,143,177,0.7); border-color: #f48fb1; }
+.cell.divide    { background: #ffe0b2; box-shadow: 0 0 14px rgba(255,145,0,0.7);   border-color: #ff9100; }
+.cell.root      { background: #ffe0b2; box-shadow: 0 0 14px rgba(255,145,0,0.7);   border-color: #ff9100; }
+.cell.logarithm { background: #e1bee7; box-shadow: 0 0 14px rgba(156,39,176,0.8);  border-color: #ab47bc; }
+.cell.blue      { background: #e0f7fa; box-shadow: 0 0 14px rgba(0, 188, 212, 0.7); border-color: #00bcd4; }
+.cell.trig      { background: #bbdefb; box-shadow: 0 0 14px rgba(25, 118, 210, 0.7); border-color: #1976d2; }
+.cell.factorial { background: #c8e6c9; box-shadow: 0 0 14px rgba(102, 187, 106, 0.7); border-color: #66bb6a; }
+.cell.composite { background: #ffffff; box-shadow: 0 0 14px rgba(0,0,0,0.3);        border-color: #333333; }
+.cell.mult2     { background: #ffffff; box-shadow: 0 0 14px rgba(21,101,192,0.9);  border-color: #1565c0; }
+.cell.imaginary { background: linear-gradient(135deg, #ff4d4d, #4caf50); box-shadow: 0 0 18px rgba(255,77,77,0.7), 0 0 18px rgba(76,175,80,0.7); border-color: #ff6f6f; }
+
+/* Текст ×2 внутри синей ячейки */
+.mult2-text {
+    font-size: var(--cell-font-size, 1.6rem);
+    font-weight: bold;
+    color: #1565c0;
+    font-family: 'Segoe UI', 'Inter', system-ui, sans-serif;
+    line-height: 1;
+    pointer-events: none;
+}
+
+.cell.counter {
+    background: #1a1a1a;
+    box-shadow: 0 0 14px rgba(0,0,0,0.8);
+    border-color: #333;
+    cursor: pointer;
+    user-select: none;
+}
+.cell.counterNeg {
+    background: #ffb3b3;
+    box-shadow: 0 0 14px rgba(255,105,180,0.7);
+    border-color: #ff69b4;
+    cursor: pointer;
+    user-select: none;
+}
+.counter-display {
+    font-size: var(--cell-font-size, 1.6rem);
+    font-weight: bold;
+    color: #000000;
+}
+.cell.counterNeg .counter-display {
+    color: #ff69b4;
+}
+
+/* Связи */
+.cell.link-main {
+    border: 2px solid #ff9800;
+}
+.cell.link-sub {
+    border: 2px solid #2196f3;
+}
+
+/* Значок операции на главной ячейке */
+.cell.link-main::after {
+    content: attr(data-operator);
+    position: absolute;
+    top: 2px;
+    right: 6px;
+    font-size: var(--cell-font-size, 1.4rem);
+    font-weight: bold;
+    color: #ff5722;
+    line-height: 1;
+    pointer-events: none;
+}
+
+/* Стрелки между связанными ячейками */
+.link-arrow {
+    position: absolute;
+    pointer-events: none;
+    z-index: 15;
+    height: 2px;
+    background: #ff5722;
+    transform-origin: 0 50%;
+}
+
+.link-arrow::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 0;
+    height: 0;
+    border-top: 5px solid transparent;
+    border-bottom: 5px solid transparent;
+    border-left: 8px solid #ff5722;
+}
+
+/* Успех */
+.game-board.success-glow .cell {
+    border-color: #81c784;
+    box-shadow: 0 0 15px #a5d6a7;
+}
+
+.fixed-number {
+    font-size: var(--cell-font-size, 2rem);
+    font-weight: 500;
+    color: #2f6b47;
+    display: block;
+    transition: color 2s ease, text-shadow 2s ease;
+    word-break: break-word;
+    line-height: 1.2;
+}
+
+.input-number {
+    width: 100%;
+    border: 1px solid #cfe2d3;
+    background: #ffffff;
+    border-radius: 20px;
+    font-size: var(--cell-font-size, 1.6rem);
+    text-align: center;
+    font-weight: 500;
+    padding: 0.5rem 0;
+    color: #2c5e3f;
+    outline: none;
+    user-select: text;
+    transition: border-color 2s ease, background 2s ease, color 2s ease;
+    box-sizing: border-box;
+}
+
+.input-number::placeholder {
+    font-size: var(--placeholder-font-size, 1.2rem);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.input-number:focus {
+    border-color: #6f9e6b;
+    background: #fafff7;
+}
+
+.game-board.success-glow .fixed-number,
+.game-board.success-glow .input-number {
+    color: #1b5e20;
+    text-shadow: 0 0 12px #81c784;
+}
+
+/* Кнопки */
+.button-row {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 1.25rem;
+    flex-wrap: wrap;
+}
+
+.check-btn, .skip-btn {
+    font-size: 1.1rem;
+    font-weight: 500;
+    padding: 0.65rem 1.5rem;
+    cursor: pointer;
+    transition: 0.1s linear, background 2s ease, border-color 2s ease, color 2s ease, opacity 0.4s ease, visibility 0.4s ease;
+    font-family: inherit;
+    border: 1px solid;
+}
+
+.check-btn { background: #eef3ea; border-color: #c2d8bc; color: #2b5e3b; }
+.skip-btn {
+    background: #faf0e6;
+    border-color: #e0c8a8;
+    color: #7a5a3a;
+    opacity: 0;
+    visibility: hidden;
+}
+
+.skip-btn.visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.check-btn:active:not(:disabled),
+.skip-btn:active:not(:disabled) { transform: scale(0.97); }
+
+.check-btn:disabled,
+.skip-btn:disabled { opacity: 0.6; cursor: default; transform: none; }
+
+/* ---------- АНИМАЦИИ ДОСКИ ---------- */
+.game-board.exiting {
+    animation: slideOutLeft 0.6s ease-in forwards;
+}
+.game-board.entering {
+    animation: slideInRight 0.6s ease-out forwards;
+}
+.game-board.fade-out {
+    animation: fadeOutBoard 0.5s ease forwards;
+}
+
+@keyframes slideOutLeft {
+    0% { transform: translateX(0); opacity: 1; }
+    100% { transform: translateX(-120%); opacity: 0; }
+}
+@keyframes slideInRight {
+    0% { transform: translateX(120%); opacity: 0; }
+    100% { transform: translateX(0); opacity: 1; }
+}
+@keyframes fadeOutBoard {
+    0% { opacity: 1; transform: translateX(0); }
+    100% { opacity: 0; transform: translateX(0); }
+}
+
+/* ---------- ТОСТ ---------- */
+.error-toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(20px);
+    background: #fff1f0;
+    border-left: 5px solid #c25a4c;
+    color: #a12a2a;
+    padding: 12px 20px;
+    font-size: 0.9rem;
+    font-weight: 500;
+    box-shadow: 0 4px 14px rgba(0,0,0,0.1);
+    z-index: 200;
+    opacity: 0;
+    transition: all 0.35s cubic-bezier(0.2,1.2,0.3,1);
+    pointer-events: none;
+    white-space: nowrap;
+    font-family: monospace;
+}
+
+.error-toast.show { opacity: 1; transform: translateX(-50%) translateY(0) rotate(0deg); }
+.error-toast.rotate-out { animation: rotateAndSink 0.7s ease forwards; }
+
+@keyframes rotateAndSink {
+    0% { opacity: 1; transform: translateX(-50%) translateY(0) rotate(0deg); }
+    40% { opacity: 0.8; transform: translateX(-50%) translateY(-8px) rotate(6deg); }
+    100% { opacity: 0; transform: translateX(-50%) translateY(50px) rotate(10deg); visibility: hidden; }
+}
+
+footer {
+    font-size: 0.65rem;
+    margin-top: 0.5rem;
+    border-top: 1px solid;
+    padding-top: 0.8rem;
+    transition: color 2s ease, border-color 2s ease;
+}
+
+/* ---------- МОДАЛЬНЫЕ ОКНА ---------- */
+.modal-overlay {
+    position: fixed;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(30,40,30,0.5);
+    z-index: 300;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    opacity: 0; visibility: hidden;
+    transition: opacity 0.3s, visibility 0.3s;
+}
+.modal-overlay.active { opacity: 1; visibility: visible; }
+
+.modal-content {
+    background: #ffffff;
+    border: 1px solid #c0d6bd;
+    box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+    padding: 2rem;
+    width: 90%; max-width: 360px;
+    text-align: center;
+    border-radius: 24px;
+}
+
+.modal-content h2 { color: #2d6a4f; margin-bottom: 1.5rem; font-size: 1.4rem; }
+.modal-content p { color: #528265; margin-bottom: 1rem; }
+
+.tolerance-text { font-size: 0.8rem; color: #888; margin-top: -0.5rem; margin-bottom: 1rem; }
+
+.modal-btn {
+    background: #eef3ea;
+    border: 1px solid #c2d8bc;
+    color: #2b5e3b;
+    font-size: 1rem;
+    padding: 0.6rem 1.4rem;
+    margin: 0.4rem;
+    cursor: pointer;
+    transition: 0.1s linear;
+    font-family: inherit;
+}
+.modal-btn:hover { background: #dde9d9; }
+.danger-btn { border-color: #e0bcbc; color: #8b3a3a; background: #fff5f5; }
+.danger-btn:hover { background: #ffe8e8; }
+.success-btn:disabled { opacity: 0.5; cursor: not-allowed; background: #eef3ea; border-color: #c2d8bc; color: #999; }
+
+/* Окно правил */
+.rules-content {
+    max-width: 600px;
+    max-height: 80vh;
+    overflow-y: auto;
+    text-align: left;
+}
+.rules-text {
+    font-size: 0.9rem;
+    color: #444;
+    line-height: 1.6;
+    margin-bottom: 1rem;
+}
+.rules-text h3 {
+    color: #2d6a4f;
+    margin: 1rem 0 0.5rem;
+}
+.rules-text ul, .rules-text ol {
+    margin-left: 1.5rem;
+    margin-bottom: 0.5rem;
+}
+
+/* Экспорт/импорт */
+.export-btn {
+    background: #e8f5e9;
+    border-color: #a5d6a7;
+    color: #2e7d32;
+}
+.import-btn {
+    background: #e3f2fd;
+    border-color: #90caf9;
+    color: #1565c0;
+}
+.export-btn:hover { background: #c8e6c9; }
+.import-btn:hover { background: #bbdefb; }
+
+/* ---------- ПОВОРОТ КВАДРАТА ---------- */
+.rotate-container {
+    width: 140px; height: 140px;
+    margin: 1.5rem auto;
+    display: flex; justify-content: center; align-items: center;
+    background: #f4f7f1;
+    border-radius: 50%;
+    border: 2px dashed #c2d8bc;
+}
+
+.rotatable-square {
+    width: 80px; height: 80px;
+    background: #c5e0cf;
+    border: 2px solid #5a7d5a;
+    position: relative;
+    cursor: grab;
+    transition: transform 0.05s linear;
+    display: flex; justify-content: center; align-items: center;
+}
+.rotatable-square:active { cursor: grabbing; }
+
+.arrow-indicator {
+    width: 0; height: 0;
+    border-left: 12px solid transparent;
+    border-right: 12px solid transparent;
+    border-bottom: 25px solid #2d6a4f;
+    position: absolute;
+    top: -30px;
+}
+
+/* ---------- 12 ЦВЕТОВЫХ ТЕМ (круг Иттена) ---------- */
+body.theme-0 { background: #d8e8da; }
+body.theme-0 #particlesCanvas { background: #d8e8da; }
+body.theme-0 .settings-btn { border-color: #c2d8bc; }
+body.theme-0 .settings-btn span { background: #5a7d5a; }
+body.theme-0 .game-board { border-color: #c0d6bd; }
+body.theme-0 .floating-target { color: #2d6a4f; }
+body.theme-0 .level-text { color: #528265; border-bottom-color: #c2dbc2; }
+body.theme-0 .cell { background: #fefef7; border-color: #ddebe0; }
+body.theme-0 .fixed-number { color: #2f6b47; }
+body.theme-0 .input-number { border-color: #cfe2d3; color: #2c5e3f; }
+body.theme-0 .check-btn { background: #eef3ea; border-color: #c2d8bc; color: #2b5e3b; }
+body.theme-0 footer { color: #879f81; border-top-color: #e2eede; }
+
+body.theme-1 { background: #e0e8d0; }
+body.theme-1 #particlesCanvas { background: #e0e8d0; }
+body.theme-1 .settings-btn { border-color: #c6d4b8; }
+body.theme-1 .settings-btn span { background: #6b7d4a; }
+body.theme-1 .game-board { border-color: #c2d0b0; }
+body.theme-1 .floating-target { color: #4a5e2a; }
+body.theme-1 .level-text { color: #5f7040; border-bottom-color: #c6d4b8; }
+body.theme-1 .cell { background: #fafcf3; border-color: #d6e2c8; }
+body.theme-1 .fixed-number { color: #4a5e2a; }
+body.theme-1 .input-number { border-color: #c6d4b8; color: #3a4a20; }
+body.theme-1 .check-btn { background: #eef5e4; border-color: #c6d4b8; color: #4a5e2a; }
+body.theme-1 footer { color: #7a8a5a; border-top-color: #dce8cc; }
+
+body.theme-2 { background: #f2e8d0; }
+body.theme-2 #particlesCanvas { background: #f2e8d0; }
+body.theme-2 .settings-btn { border-color: #d6c8a8; }
+body.theme-2 .settings-btn span { background: #8a7a4a; }
+body.theme-2 .game-board { border-color: #d6c8a8; }
+body.theme-2 .floating-target { color: #7a5a2a; }
+body.theme-2 .level-text { color: #8a7a4a; border-bottom-color: #d6c8a8; }
+body.theme-2 .cell { background: #fefaf3; border-color: #e8d8b8; }
+body.theme-2 .fixed-number { color: #7a5a2a; }
+body.theme-2 .input-number { border-color: #d6c8a8; color: #5a3a1a; }
+body.theme-2 .check-btn { background: #f5eed8; border-color: #d6c8a8; color: #7a5a2a; }
+body.theme-2 footer { color: #a0906a; border-top-color: #e8d8b8; }
+
+body.theme-3 { background: #f0d8d0; }
+body.theme-3 #particlesCanvas { background: #f0d8d0; }
+body.theme-3 .settings-btn { border-color: #d8b8a8; }
+body.theme-3 .settings-btn span { background: #8a5a4a; }
+body.theme-3 .game-board { border-color: #d8b8a8; }
+body.theme-3 .floating-target { color: #8a4a2a; }
+body.theme-3 .level-text { color: #8a5a4a; border-bottom-color: #d8b8a8; }
+body.theme-3 .cell { background: #fef3f0; border-color: #e8c8b8; }
+body.theme-3 .fixed-number { color: #8a4a2a; }
+body.theme-3 .input-number { border-color: #d8b8a8; color: #6a2a1a; }
+body.theme-3 .check-btn { background: #f5e4d8; border-color: #d8b8a8; color: #8a4a2a; }
+body.theme-3 footer { color: #b09080; border-top-color: #e8c8b8; }
+
+body.theme-4 { background: #e8d0d8; }
+body.theme-4 #particlesCanvas { background: #e8d0d8; }
+body.theme-4 .settings-btn { border-color: #d0a8b8; }
+body.theme-4 .settings-btn span { background: #7a4a5a; }
+body.theme-4 .game-board { border-color: #d0a8b8; }
+body.theme-4 .floating-target { color: #7a2a4a; }
+body.theme-4 .level-text { color: #7a4a5a; border-bottom-color: #d0a8b8; }
+body.theme-4 .cell { background: #fdf3f7; border-color: #e0b8c8; }
+body.theme-4 .fixed-number { color: #7a2a4a; }
+body.theme-4 .input-number { border-color: #d0a8b8; color: #5a1a2a; }
+body.theme-4 .check-btn { background: #f2e4ec; border-color: #d0a8b8; color: #7a2a4a; }
+body.theme-4 footer { color: #b090a0; border-top-color: #e0b8c8; }
+
+body.theme-5 { background: #d8d0e8; }
+body.theme-5 #particlesCanvas { background: #d8d0e8; }
+body.theme-5 .settings-btn { border-color: #b8a8d0; }
+body.theme-5 .settings-btn span { background: #5a4a7a; }
+body.theme-5 .game-board { border-color: #b8a8d0; }
+body.theme-5 .floating-target { color: #4a2a7a; }
+body.theme-5 .level-text { color: #5a4a7a; border-bottom-color: #b8a8d0; }
+body.theme-5 .cell { background: #f5f3fd; border-color: #c8b8e0; }
+body.theme-5 .fixed-number { color: #4a2a7a; }
+body.theme-5 .input-number { border-color: #b8a8d0; color: #2a1a5a; }
+body.theme-5 .check-btn { background: #ece4f2; border-color: #b8a8d0; color: #4a2a7a; }
+body.theme-5 footer { color: #9080b0; border-top-color: #c8b8e0; }
+
+body.theme-6 { background: #d0d8e8; }
+body.theme-6 #particlesCanvas { background: #d0d8e8; }
+body.theme-6 .settings-btn { border-color: #a8b8d0; }
+body.theme-6 .settings-btn span { background: #4a5a7a; }
+body.theme-6 .game-board { border-color: #a8b8d0; }
+body.theme-6 .floating-target { color: #2a4a7a; }
+body.theme-6 .level-text { color: #4a5a7a; border-bottom-color: #a8b8d0; }
+body.theme-6 .cell { background: #f3f5fd; border-color: #b8c8e0; }
+body.theme-6 .fixed-number { color: #2a4a7a; }
+body.theme-6 .input-number { border-color: #a8b8d0; color: #1a2a5a; }
+body.theme-6 .check-btn { background: #e4eaf2; border-color: #a8b8d0; color: #2a4a7a; }
+body.theme-6 footer { color: #8088b0; border-top-color: #b8c8e0; }
+
+body.theme-7 { background: #d0e0e8; }
+body.theme-7 #particlesCanvas { background: #d0e0e8; }
+body.theme-7 .settings-btn { border-color: #a8c8d0; }
+body.theme-7 .settings-btn span { background: #4a6a7a; }
+body.theme-7 .game-board { border-color: #a8c8d0; }
+body.theme-7 .floating-target { color: #2a5a7a; }
+body.theme-7 .level-text { color: #4a6a7a; border-bottom-color: #a8c8d0; }
+body.theme-7 .cell { background: #f3fafd; border-color: #b8d8e0; }
+body.theme-7 .fixed-number { color: #2a5a7a; }
+body.theme-7 .input-number { border-color: #a8c8d0; color: #1a3a5a; }
+body.theme-7 .check-btn { background: #e4f0f5; border-color: #a8c8d0; color: #2a5a7a; }
+body.theme-7 footer { color: #80a0b0; border-top-color: #b8d8e0; }
+
+body.theme-8 { background: #d0e8e0; }
+body.theme-8 #particlesCanvas { background: #d0e8e0; }
+body.theme-8 .settings-btn { border-color: #a8d0c8; }
+body.theme-8 .settings-btn span { background: #4a7a6a; }
+body.theme-8 .game-board { border-color: #a8d0c8; }
+body.theme-8 .floating-target { color: #2a7a5a; }
+body.theme-8 .level-text { color: #4a7a6a; border-bottom-color: #a8d0c8; }
+body.theme-8 .cell { background: #f3fdf8; border-color: #b8e0d8; }
+body.theme-8 .fixed-number { color: #2a7a5a; }
+body.theme-8 .input-number { border-color: #a8d0c8; color: #1a5a3a; }
+body.theme-8 .check-btn { background: #e4f5ee; border-color: #a8d0c8; color: #2a7a5a; }
+body.theme-8 footer { color: #80b0a0; border-top-color: #b8e0d8; }
+
+body.theme-9 { background: #d0e8d8; }
+body.theme-9 #particlesCanvas { background: #d0e8d8; }
+body.theme-9 .settings-btn { border-color: #a8d0b8; }
+body.theme-9 .settings-btn span { background: #4a7a5a; }
+body.theme-9 .game-board { border-color: #a8d0b8; }
+body.theme-9 .floating-target { color: #2a7a4a; }
+body.theme-9 .level-text { color: #4a7a5a; border-bottom-color: #a8d0b8; }
+body.theme-9 .cell { background: #f3fdf5; border-color: #b8e0c8; }
+body.theme-9 .fixed-number { color: #2a7a4a; }
+body.theme-9 .input-number { border-color: #a8d0b8; color: #1a5a2a; }
+body.theme-9 .check-btn { background: #e4f5e8; border-color: #a8d0b8; color: #2a7a4a; }
+body.theme-9 footer { color: #80b090; border-top-color: #b8e0c8; }
+
+body.theme-10 { background: #d8e8d0; }
+body.theme-10 #particlesCanvas { background: #d8e8d0; }
+body.theme-10 .settings-btn { border-color: #c0d6b8; }
+body.theme-10 .settings-btn span { background: #5a7a4a; }
+body.theme-10 .game-board { border-color: #c0d6b8; }
+body.theme-10 .floating-target { color: #4a7a2a; }
+body.theme-10 .level-text { color: #5a7a4a; border-bottom-color: #c0d6b8; }
+body.theme-10 .cell { background: #f7fdf3; border-color: #d0e8c0; }
+body.theme-10 .fixed-number { color: #4a7a2a; }
+body.theme-10 .input-number { border-color: #c0d6b8; color: #3a5a1a; }
+body.theme-10 .check-btn { background: #e8f5e0; border-color: #c0d6b8; color: #4a7a2a; }
+body.theme-10 footer { color: #90b080; border-top-color: #d0e8c0; }
+
+body.theme-11 { background: #e0e8d0; }
+body.theme-11 #particlesCanvas { background: #e0e8d0; }
+body.theme-11 .settings-btn { border-color: #c8d6b8; }
+body.theme-11 .settings-btn span { background: #6a7a4a; }
+body.theme-11 .game-board { border-color: #c8d6b8; }
+body.theme-11 .floating-target { color: #5a7a2a; }
+body.theme-11 .level-text { color: #6a7a4a; border-bottom-color: #c8d6b8; }
+body.theme-11 .cell { background: #f9fdf3; border-color: #d8e8c8; }
+body.theme-11 .fixed-number { color: #5a7a2a; }
+body.theme-11 .input-number { border-color: #c8d6b8; color: #4a5a1a; }
+body.theme-11 .check-btn { background: #eaf5e4; border-color: #c8d6b8; color: #5a7a2a; }
+body.theme-11 footer { color: #9ab080; border-top-color: #d8e8c8; }
+
+@media (max-width: 460px) {
+    .game-board { padding: 1.4rem 1.2rem; }
+    .floating-target { font-size: 2.8rem; }
+    .fixed-number { font-size: 1.5rem; }
+    .input-number { font-size: 1.3rem; }
+    .grid-table { gap: 12px; }
+    .settings-btn { top: 12px; left: 12px; }
+}

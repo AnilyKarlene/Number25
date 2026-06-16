@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>Сумма 25 | Головоломка</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+    <canvas id="particlesCanvas"></canvas>
+
+    <button class="settings-btn" id="settingsBtn" aria-label="Настройки">
+        <span></span>
+        <span></span>
+        <span></span>
+    </button>
+
+    <div class="game-board" id="gameBoard">
+        <div class="floating-target">25</div>
+        <div class="level-text">уровень <span id="levelValue">1</span> · цель всегда 25</div>
+
+        <div class="grid-table" id="gameGrid"></div>
+
+        <div class="button-row">
+            <button class="check-btn" id="checkBtn">проверить сумму</button>
+            <button class="skip-btn" id="skipBtn">пропустить</button>
+        </div>
+        <footer>(С) Mira. 2026 год</footer>
+    </div>
+
+    <!-- Модальное окно прогресса -->
+    <div class="modal-overlay" id="settingsModal">
+        <div class="modal-content">
+            <h2>Прогресс</h2>
+            <p>Уровень: <strong id="modalLevel">1</strong></p>
+            <p>Время игры: <strong id="modalTime">00:00</strong></p>
+            <p>Любимое число: <strong id="modalFavorite">—</strong></p>
+            <button class="modal-btn rules-btn" id="openRulesBtn">Правила</button>
+            <button class="modal-btn danger-btn" id="resetProgressBtn">Сбросить прогресс</button>
+            <button class="modal-btn export-btn" id="exportProgressBtn">Экспорт прогресса</button>
+            <button class="modal-btn import-btn" id="importProgressBtn">Импорт прогресса</button>
+            <button class="modal-btn close-btn" id="closeSettingsBtn">Закрыть</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно подтверждения сброса -->
+    <div class="modal-overlay" id="resetConfirmModal">
+        <div class="modal-content">
+            <h2>Подтверждение сброса</h2>
+            <p>Поверните квадрат на угол <strong id="targetAngleDisplay">0°</strong></p>
+            <div class="rotate-container">
+                <div class="rotatable-square" id="rotatableSquare">
+                    <span class="arrow-indicator"></span>
+                </div>
+            </div>
+            <p>Текущий угол: <strong id="currentAngleDisplay">0°</strong></p>
+            <p class="tolerance-text">Допустимая погрешность: ±5°</p>
+            <button class="modal-btn success-btn" id="confirmResetBtn" disabled>Сбросить</button>
+            <button class="modal-btn close-btn" id="cancelResetBtn">Отмена</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно правил -->
+    <div class="modal-overlay" id="rulesModal">
+        <div class="modal-content rules-content">
+            <h2>Правила игры</h2>
+            <div id="rulesContent" class="rules-text"></div>
+            <button class="modal-btn close-btn" id="closeRulesBtn">Закрыть</button>
+        </div>
+    </div>
+
+    <div id="errorToast" class="error-toast"></div>
+
+    <!-- Скрытый input для импорта -->
+    <input type="file" id="importFileInput" style="display:none" accept=".json">
+
+    <script src="main.js"></script>
+</body>
+</html>
