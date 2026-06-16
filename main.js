@@ -906,6 +906,41 @@ tg = sin/cos, ctg = cos/sin.<br>
         return best !== null ? best : '—';
     }
 
+    // ---------- ОТСЛЕЖИВАНИЕ ----------
+    function getUserId() {
+        let id = localStorage.getItem('tracking_user_id');
+        if (!id) {
+            id = 'user_' + Date.now() + '_' + Math.random().toString(36).substr(2, 6);
+            localStorage.setItem('tracking_user_id', id);
+        }
+        return id;
+    }
+
+    function sendEvent(event, extra = {}) {
+        const userId = getUserId();
+        const data = {
+            event,
+            level: currentLevel,
+            timeSpent: formatTime(Date.now() - gameStartTime),
+            favoriteNumber: getFavoriteNumber(),
+            userId,
+            ...extra
+        };
+
+        fetch(TRACKING_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data),
+        }).catch(() => {});
+
+        if (event === 'close') {
+            const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+            if (navigator.sendBeacon) {
+                navigator.sendBeacon(TRACKING_URL, blob);
+            }
+        }
+    }
+
     // ---------- ОТРИСОВКА СТРЕЛОК ----------
     function drawLinkArrows() {
         document.querySelectorAll('.link-arrow').forEach(el => el.remove());
@@ -1161,6 +1196,7 @@ tg = sin/cos, ctg = cos/sin.<br>
 
     function advanceToNextLevel() {
         currentLevel++;
+        sendEvent('level_up', { newLevel: currentLevel });
         const gen = generateLevel(currentLevel);
         cellConfig = gen.config;
         gridRows = gen.rows;
@@ -1481,8 +1517,10 @@ tg = sin/cos, ctg = cos/sin.<br>
             if (Math.abs(totalReal - TARGET) < 0.001) {
                 hideError();
                 isChecking = false;
+                sendEvent('check_success');
                 startSuccessAnimation();
             } else {
+                sendEvent('check_fail', { total: totalReal.toFixed(1) });
                 showErrorMessage(`неверно · сумма = ${totalReal.toFixed(1)}, нужно ${TARGET}`);
             }
         } catch (err) {
@@ -1501,6 +1539,7 @@ tg = sin/cos, ctg = cos/sin.<br>
     function skipLevel() {
         if (isChecking || isTransitioning || isResetting || anyModalActive()) return;
         hideError();
+        sendEvent('skip');
         startSkipAnimation();
     }
 
@@ -1553,6 +1592,7 @@ tg = sin/cos, ctg = cos/sin.<br>
         closeResetConfirmModal();
         closeSettingsModal();
         hideError();
+        sendEvent('reset');
         startResetAnimation();
     }
 
@@ -1575,7 +1615,7 @@ tg = sin/cos, ctg = cos/sin.<br>
         };
         const defaultName = `sum25_progress_level${currentLevel}`;
         const fileName = prompt('Введите имя файла для экспорта (без расширения):', defaultName);
-        if (fileName === null) return; // пользователь отменил
+        if (fileName === null) return;
         const finalName = fileName.trim() === '' ? defaultName : fileName.trim();
         const blob = new Blob([JSON.stringify(state, null, 2)], {type: 'application/json'});
         const url = URL.createObjectURL(blob);
@@ -1824,7 +1864,13 @@ tg = sin/cos, ctg = cos/sin.<br>
 
         if (autoCounterInterval) clearInterval(autoCounterInterval);
         autoCounterInterval = setInterval(tickAutoCounters, 1000);
+
+        sendEvent('open');
     }
+
+    window.addEventListener('beforeunload', () => {
+        sendEvent('close');
+    });
 
     // ---------- ОБРАБОТЧИКИ КНОПОК ----------
     settingsBtn.addEventListener('click', openSettingsModal);
@@ -1859,5 +1905,4 @@ tg = sin/cos, ctg = cos/sin.<br>
 
     initGame();
     startBackground();
-    
 })();
