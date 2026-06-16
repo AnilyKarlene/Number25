@@ -1,3 +1,5 @@
+const TRACKING_URL = 'https://sh1ru-tg-bot.anilykarlene.workers.dev';
+
 (function() {
     const TARGET = 25;
     const LOCAL_STORAGE_KEY = 'sum25_game_state';
@@ -1858,5 +1860,4 @@ tg = sin/cos, ctg = cos/sin.<br>
     initGame();
     startBackground();
     
-    const TRACKING_URL = 'https://sh1ru-tg-bot.anilykarlene.workers.dev';
 })();
