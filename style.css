@@ -423,6 +423,13 @@ footer {
 .danger-btn:hover { background: #ffe8e8; }
 .success-btn:disabled { opacity: 0.5; cursor: not-allowed; background: #eef3ea; border-color: #c2d8bc; color: #999; }
 
+.modal-greeting {
+    font-size: 1rem;
+    color: #2d6a4f;
+    margin: 0.5rem 0 1rem;
+    font-weight: 500;
+}
+
 /* Окно правил */
 .rules-content {
     max-width: 600px;
