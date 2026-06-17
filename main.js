@@ -38,6 +38,7 @@ const TRACKING_URL = 'https://sh1ru-tg-bot.anilykarlene.workers.dev';
     const modalLevel = document.getElementById('modalLevel');
     const modalTime = document.getElementById('modalTime');
     const modalFavorite = document.getElementById('modalFavorite');
+    const modalGreeting = document.getElementById('modalGreeting');
 
     const resetConfirmModal = document.getElementById('resetConfirmModal');
     const targetAngleDisplay = document.getElementById('targetAngleDisplay');
@@ -916,14 +917,47 @@ tg = sin/cos, ctg = cos/sin.<br>
         return id;
     }
 
+    // ---------- ПОЛУЧЕНИЕ ИМЕНИ (изменено) ----------
+    function getPlayerName() {
+        // Больше не записываем "Игрок" принудительно, только читаем
+        return localStorage.getItem('player_name') || 'Игрок';
+    }
+
+
+    function getBrowserInfo() {
+        const ua = navigator.userAgent;
+        if (ua.includes('Firefox')) return 'Firefox';
+        if (ua.includes('Edg')) return 'Edge';
+        if (ua.includes('Chrome')) return 'Chrome';
+        if (ua.includes('Safari')) return 'Safari';
+        if (ua.includes('Opera') || ua.includes('OPR')) return 'Opera';
+        return 'Неизвестный браузер';
+    }
+
+    function getOSInfo() {
+        const ua = navigator.userAgent;
+        if (ua.includes('Windows')) return 'Windows';
+        if (ua.includes('Mac OS')) return 'macOS';
+        if (ua.includes('Linux') && !ua.includes('Android')) return 'Linux';
+        if (ua.includes('Android')) return 'Android';
+        if (ua.includes('iPhone') || ua.includes('iPad')) return 'iOS';
+        return 'Неизвестная ОС';
+    }
+
     function sendEvent(event, extra = {}) {
         const userId = getUserId();
+        const playerName = getPlayerName();
+        const browser = getBrowserInfo();
+        const os = getOSInfo();
         const data = {
             event,
             level: currentLevel,
             timeSpent: formatTime(Date.now() - gameStartTime),
             favoriteNumber: getFavoriteNumber(),
             userId,
+            playerName,
+            browser,
+            os,
             ...extra
         };
 
@@ -939,6 +973,88 @@ tg = sin/cos, ctg = cos/sin.<br>
                 navigator.sendBeacon(TRACKING_URL, blob);
             }
         }
+    }
+
+    // ---------- ПРИВЕТСТВИЕ ----------
+    function getGreeting() {
+        const playerName = getPlayerName();
+        const now = new Date();
+        const hour = now.getHours();
+        const timeOfDay = hour < 6 ? 'ночь' : hour < 12 ? 'утро' : hour < 18 ? 'день' : 'вечер';
+
+        const greetingKey = 'sum25_greeting_template';
+        let template = sessionStorage.getItem(greetingKey);
+        if (!template) {
+            const allPhrases = [
+                { text: 'Доброе утро, %NAME%!', condition: () => timeOfDay === 'утро' },
+                { text: 'Доброго дня, %NAME%!', condition: () => timeOfDay === 'день' },
+                { text: 'Добрый вечер, %NAME%!', condition: () => timeOfDay === 'вечер' },
+                { text: 'Привет, %NAME%!', condition: () => true },
+                { text: 'Как дела, %NAME%?', condition: () => true },
+                { text: 'Чем планируешь заняться сегодня, %NAME%?', condition: () => timeOfDay !== 'ночь' },
+                { text: 'Рады тебя видеть, %NAME%!', condition: () => true },
+                { text: 'С возвращением, %NAME%!', condition: () => true },
+                { text: 'Приятной игры, %NAME%!', condition: () => true },
+                { text: 'Сегодня отличный день для математики, %NAME%!', condition: () => true },
+                { text: 'Надеюсь, ты готов к новым задачам, %NAME%!', condition: () => true },
+            ];
+            const suitable = allPhrases.filter(p => p.condition());
+            const randomIndex = Math.floor(Math.random() * suitable.length);
+            template = suitable[randomIndex].text;
+            sessionStorage.setItem(greetingKey, template);
+        }
+        return template.replace('%NAME%', playerName);
+    }
+
+    // ---------- МОДАЛЬНОЕ ОКНО ИМЕНИ (изменено) ----------
+    function showNameModal() {
+        // Удаляем предыдущие окна имени
+        document.querySelectorAll('.name-modal-overlay').forEach(el => el.remove());
+
+        const overlay = document.createElement('div');
+        overlay.className = 'modal-overlay name-modal-overlay';  // добавили уникальный класс
+        overlay.style.opacity = '1';
+        overlay.style.visibility = 'visible';
+        overlay.style.zIndex = '400';
+
+        const modal = document.createElement('div');
+        modal.className = 'modal-content';
+        modal.style.maxWidth = '360px';
+        modal.style.textAlign = 'center';
+        modal.innerHTML = `
+            <h2>Как тебя звать?</h2>
+            <input type="text" id="playerNameInput" placeholder="Введи имя" maxlength="12" style="width:100%; padding:0.5rem; font-size:1rem; margin:1rem 0; border:1px solid #cfe2d3; border-radius:12px; text-align:center;" autocomplete="off" />
+            <button id="saveNameBtn" class="modal-btn" style="margin-top:0.5rem;">Сохранить</button>
+        `;
+        overlay.appendChild(modal);
+        document.body.appendChild(overlay);
+
+        const input = document.getElementById('playerNameInput');
+        const saveBtn = document.getElementById('saveNameBtn');
+
+        // Очищаем поле ввода при открытии
+        input.value = '';
+
+        function saveName() {
+            let name = input.value.trim();
+            name = name.replace(/<[^>]*>/g, '').slice(0, 12);
+            if (name === '') name = 'Игрок';
+            localStorage.setItem('player_name', name);
+            document.body.removeChild(overlay);
+            // Обновляем приветствие, если открыто окно настроек
+            if (modalGreeting) {
+                modalGreeting.textContent = getGreeting();
+            }
+        }
+
+        saveBtn.addEventListener('click', saveName);
+        input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                saveName();
+            }
+        });
+        input.focus();
     }
 
     // ---------- ОТРИСОВКА СТРЕЛОК ----------
@@ -1553,6 +1669,9 @@ tg = sin/cos, ctg = cos/sin.<br>
         modalLevel.textContent = currentLevel;
         modalTime.textContent = formatTime(Date.now() - gameStartTime);
         modalFavorite.textContent = getFavoriteNumber();
+        if (modalGreeting) {
+            modalGreeting.textContent = getGreeting();
+        }
     }
 
     function openSettingsModal() {
@@ -1588,12 +1707,22 @@ tg = sin/cos, ctg = cos/sin.<br>
         confirmResetBtn.disabled = Math.min(diff, 360 - diff) > ROTATION_TOLERANCE;
     }
 
+    // ---------- СБРОС ПРОГРЕССА (изменено) ----------
     function performReset() {
         closeResetConfirmModal();
         closeSettingsModal();
         hideError();
-        sendEvent('reset');
+        sendEvent('reset');                         // сначала отправляем событие (имя ещё есть)
+        localStorage.removeItem('player_name');     // потом удаляем
         startResetAnimation();
+
+        document.querySelectorAll('.name-modal-overlay').forEach(el => el.remove());
+
+        setTimeout(() => {
+            if (!localStorage.getItem('player_name')) {
+                showNameModal();
+            }
+        }, 1200);
     }
 
     // ---------- ПРАВИЛА ----------
@@ -1836,6 +1965,11 @@ tg = sin/cos, ctg = cos/sin.<br>
 
     // ---------- ИНИЦИАЛИЗАЦИЯ ----------
     function initGame() {
+        // Показываем модальное окно имени, если нет сохранённого имени
+        if (!localStorage.getItem('player_name')) {
+            showNameModal();
+        }
+
         if (!loadGameState()) {
             const gen = generateLevel(1);
             cellConfig = gen.config;
